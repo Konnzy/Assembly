@@ -1,0 +1,683 @@
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 1
+LAB42.asm
+
+
+
+      1	0000			     STSEG SEGMENT PARA	STACK 'STACK'
+      2	0000  40*(53 54	41 43 4B)		   DB 64 DUP('STACK')
+      3	0140			     STSEG ENDS
+      4
+      5	0000			     DSEG SEGMENT PARA PUBLIC 'DATA'
+      6	0000  0D 0A 45 6E 74 65	72+	     ROWS_MSG	       DB 13,10,"Enter number of rows (1-10): $"
+      7	      20 6E 75 6D 62 65	72+
+      8	      20 6F 66 20 72 6F	77+
+      9	      73 20 28 31 2D 31	30+
+     10	      29 3A 20 24
+     11	0020  0D 0A 45 6E 74 65	72+	     COLS_MSG	       DB 13,10,"Enter number of columns (1-10): $"
+     12	      20 6E 75 6D 62 65	72+
+     13	      20 6F 66 20 63 6F	6C+
+     14	      75 6D 6E 73 20 28	31+
+     15	      2D 31 30 29 3A 20	24
+     16
+     17	0043  0D 0A 45 6E 74 65	72+	     ENTER_ELEMENTS    DB 13,10,"Enter matrix elements (-32768-32767):",13,10,"$"
+     18	      20 6D 61 74 72 69	78+
+     19	      20 65 6C 65 6D 65	6E+
+     20	      74 73 20 28 2D 33	32+
+     21	      37 36 38 2D 33 32	37+
+     22	      36 37 29 3A 0D 0A	24
+     23	006D  0D 0A 45 6E 74 65	72+	     SEARCH_MSG	       DB 13,10,"Enter element to search (-32768-32767): $"
+     24	      20 65 6C 65 6D 65	6E+
+     25	      74 20 74 6F 20 73	65+
+     26	      61 72 63 68 20 28	2D+
+     27	      33 32 37 36 38 2D	33+
+     28	      32 37 36 37 29 3A	20+
+     29	      24
+     30
+     31	0098  41 5B 24			     ELEM_PREFIX       DB "A[",	"$"
+     32	009B  5D 5B 24			     ELEM_MID	       DB "][",	"$"
+     33	009E  5D 20 3D 20 24		     ELEM_END	       DB "] = ", "$"
+     34
+     35	00A3  0D 0A 2D 2D 2D 20	53+	     RESULT_HEADER     DB 13,10,"--- SEARCH RESULTS ---",13,10,"$"
+     36	      45 41 52 43 48 20	52+
+     37	      45 53 55 4C 54 53	20+
+     38	      2D 2D 2D 0D 0A 24
+     39	00BE  0D 0A 46 6F 75 6E	64+	     FOUND_MSG	       DB 13,10,"Found at A[", "$"
+     40	      20 61 74 20 41 5B	24
+     41	00CC  5D 5B 24			     FOUND_MID	       DB "][",	"$"
+     42	00CF  5D 24			     FOUND_END	       DB "]", "$"
+     43	00D1  0D 0A 45 6C 65 6D	65+	     NOT_FOUND_MSG     DB 13,10,"Element was not found in matrix.$"
+     44	      6E 74 20 77 61 73	20+
+     45	      6E 6F 74 20 66 6F	75+
+     46	      6E 64 20 69 6E 20	6D+
+     47	      61 74 72 69 78 2E	24
+     48
+     49	00F4  0D 0A 24			     NEWLINE	       DB 13,10,"$"
+     50
+     51	00F7  0D 0A 44 6F 20 79	6F+	     EXIT_STRING       DB 13,10,"Do you	want to	continue? (Y/N): $"
+     52	      75 20 77 61 6E 74	20+
+     53	      74 6F 20 63 6F 6E	74+
+     54	      69 6E 75 65 3F 20	28+
+     55	      59 2F 4E 29 3A 20	24
+     56	011A  0D 0A 59 6F 75 72	20+	     EXIT_WRONG_ANSWER DB 13,10,"Your answer is	not Y or N. Please try again.$"
+     57	      61 6E 73 77 65 72	20+
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 2
+LAB42.asm
+
+
+
+     58	      69 73 20 6E 6F 74	20+
+     59	      59 20 6F 72 20 4E	2E+
+     60	      20 50 6C 65 61 73	65+
+     61	      20 74 72 79 20 61	67+
+     62	      61 69 6E 2E 24
+     63
+     64	0149  0D 0A 49 6E 76 61	6C+	     INVALID_INPUT     DB 13,10,"Invalid input.	Please enter a number between -32768 and    +
+     65	      69 64 20 69 6E 70	75+  32767.$"
+     66	      74 2E 20 50 6C 65	61+
+     67	      73 65 20 65 6E 74	65+
+     68	      72 20 61 20 6E 75	6D+
+     69	      62 65 72 20 62 65	74+
+     70	      77 65 65 6E 20 2D	33+
+     71	      32 37 36 38 20 61	6E+
+     72	      64 20 33 32 37 36	37+
+     73	      2E 24
+     74	018A  0D 0A 49 6E 70 75	74+	     EMPTY_INPUT       DB 13,10,"Input cannot be empty.	Please enter a number.$"
+     75	      20 63 61 6E 6E 6F	74+
+     76	      20 62 65 20 65 6D	70+
+     77	      74 79 2E 20 50 6C	65+
+     78	      61 73 65 20 65 6E	74+
+     79	      65 72 20 61 20 6E	75+
+     80	      6D 62 65 72 2E 24
+     81	01BA  0D 0A 4F 76 65 72	66+	     OVERFLOW_ERROR    DB 13,10,"Overflow error. Please	enter a	number between -32768 and   +
+     82	      6C 6F 77 20 65 72	72+  32767.$"
+     83	      6F 72 2E 20 50 6C	65+
+     84	      61 73 65 20 65 6E	74+
+     85	      65 72 20 61 20 6E	75+
+     86	      6D 62 65 72 20 62	65+
+     87	      74 77 65 65 6E 20	2D+
+     88	      33 32 37 36 38 20	61+
+     89	      6E 64 20 33 32 37	36+
+     90	      37 2E 24
+     91	01FC  0D 0A 4E 75 6D 62	65+	     RANGE_ERROR       DB 13,10,"Number	out of range. Please enter a number between 1 and   +
+     92	      72 20 6F 75 74 20	6F+  10.$"
+     93	      66 20 72 61 6E 67	65+
+     94	      2E 20 50 6C 65 61	73+
+     95	      65 20 65 6E 74 65	72+
+     96	      20 61 20 6E 75 6D	62+
+     97	      65 72 20 62 65 74	77+
+     98	      65 65 6E 20 31 20	61+
+     99	      6E 64 20 31 30 2E	24
+    100
+    101	023B  ????			     ROWS	       DW ?
+    102	023D  ????			     COLS	       DW ?
+    103	023F  ????			     ROW_INDEX	       DW ?
+    104	0241  ????			     COL_INDEX	       DW ?
+    105	0243  ????			     SEARCH_VALUE      DW ?
+    106	0245  ????			     VALUE	       DW ?
+    107	0247  ??			     FOUND_FLAG	       DB ?
+    108
+    109	0248  64*(????)			     MATRIX	       DW 100 DUP(?)
+    110
+    111	0310  08			     INPUT_BUFFER      DB 8
+    112	0311  ??					       DB ?
+    113	0312  08*(??)					       DB 8 DUP(?)
+    114	031A			     DSEG ENDS
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 3
+LAB42.asm
+
+
+
+    115
+    116	0000			     CSEG SEGMENT PARA PUBLIC 'CODE'
+    117									 ASSUME	CS:CSEG, DS:DSEG, SS:STSEG
+    118
+    119	0000			     MAIN PROC FAR
+    120	0000  B8 0000s							 MOV	AX, DSEG
+    121	0003  8E D8							 MOV	DS, AX
+    122
+    123	0005				     MAIN_LOOP:
+    124	0005  E8 0029							 CALL	INPUT_MATRIX_SIZE
+    125	0008  E8 0086							 CALL	INPUT_MATRIX
+    126	000B  E8 010C							 CALL	INPUT_SEARCH_VALUE
+    127	000E  E8 0125							 CALL	FIND_ELEMENT_COORDS
+    128
+    129	0011				     ASK_EXIT:
+    130	0011  BA 00F7r							 LEA	DX, EXIT_STRING
+    131	0014  B4 09							 MOV	AH, 09H
+    132	0016  CD 21							 INT	21H
+    133
+    134	0018  B4 01							 MOV	AH, 01H
+    135	001A  CD 21							 INT	21H
+    136
+    137	001C  3C 59							 CMP	AL, 'Y'
+    138	001E  74 E5							 JE	MAIN_LOOP
+    139	0020  3C 4E							 CMP	AL, 'N'
+    140	0022  74 09							 JE	EXIT_PROGRAM
+    141
+    142	0024  BA 011Ar							 LEA	DX, EXIT_WRONG_ANSWER
+    143	0027  B4 09							 MOV	AH, 09H
+    144	0029  CD 21							 INT	21H
+    145	002B  EB E4							 JMP	ASK_EXIT
+    146
+    147	002D				     EXIT_PROGRAM:
+    148	002D  B4 4C							 MOV	AH, 4CH
+    149	002F  CD 21							 INT	21H
+    150	0031			     MAIN ENDP
+    151
+    152	0031			     INPUT_MATRIX_SIZE PROC
+    153
+    154	0031			     INPUT_ROWS:
+    155	0031  BA 0000r							 LEA	DX, ROWS_MSG
+    156	0034  B4 09							 MOV	AH, 09H
+    157	0036  CD 21							 INT	21H
+    158
+    159	0038  B4 0A							 MOV	AH, 0AH
+    160	003A  BA 0310r							 LEA	DX, INPUT_BUFFER
+    161	003D  CD 21							 INT	21H
+    162
+    163	003F  E8 017A							 CALL	VALIDATE_INPUT
+    164	0042  3C 01							 CMP	AL, 1
+    165	0044  74 EB							 JE	INPUT_ROWS
+    166
+    167	0046  A1 0245r							 MOV	AX, VALUE
+    168	0049  3D 0001							 CMP	AX, 1
+    169	004C  7C 0B							 JL	BAD_ROWS
+    170	004E  3D 000A							 CMP	AX, 10
+    171	0051  7F 06							 JG	BAD_ROWS
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 4
+LAB42.asm
+
+
+
+    172
+    173	0053  A3 023Br							 MOV	ROWS, AX
+    174	0056  EB 0A 90							 JMP	INPUT_COLS
+    175
+    176	0059			     BAD_ROWS:
+    177	0059  BA 01FCr							 LEA	DX, RANGE_ERROR
+    178	005C  B4 09							 MOV	AH, 09H
+    179	005E  CD 21							 INT	21H
+    180	0060  EB CF							 JMP	INPUT_ROWS
+    181
+    182	0062			     INPUT_COLS:
+    183	0062  BA 0020r							 LEA	DX, COLS_MSG
+    184	0065  B4 09							 MOV	AH, 09H
+    185	0067  CD 21							 INT	21H
+    186
+    187	0069  B4 0A							 MOV	AH, 0AH
+    188	006B  BA 0310r							 LEA	DX, INPUT_BUFFER
+    189	006E  CD 21							 INT	21H
+    190
+    191	0070  E8 0149							 CALL	VALIDATE_INPUT
+    192	0073  3C 01							 CMP	AL, 1
+    193	0075  74 EB							 JE	INPUT_COLS
+    194
+    195	0077  A1 0245r							 MOV	AX, VALUE
+    196	007A  3D 0001							 CMP	AX, 1
+    197	007D  7C 09							 JL	BAD_COLS
+    198	007F  3D 000A							 CMP	AX, 10
+    199	0082  7F 04							 JG	BAD_COLS
+    200
+    201	0084  A3 023Dr							 MOV	COLS, AX
+    202	0087  C3							 RET
+    203
+    204	0088			     BAD_COLS:
+    205	0088  BA 01FCr							 LEA	DX, RANGE_ERROR
+    206	008B  B4 09							 MOV	AH, 09H
+    207	008D  CD 21							 INT	21H
+    208	008F  EB D1							 JMP	INPUT_COLS
+    209
+    210	0091			     INPUT_MATRIX_SIZE ENDP
+    211
+    212	0091			     INPUT_MATRIX PROC
+    213	0091  BA 0043r							 LEA	DX, ENTER_ELEMENTS
+    214	0094  B4 09							 MOV	AH, 09H
+    215	0096  CD 21							 INT	21H
+    216
+    217	0098  C7 06 023Fr 0000						 MOV	ROW_INDEX, 0
+    218
+    219	009E			     ROW_LOOP_INPUT:
+    220	009E  A1 023Fr							 MOV	AX, ROW_INDEX
+    221	00A1  3B 06 023Br						 CMP	AX, ROWS
+    222	00A5  7D 72							 JGE	INPUT_MATRIX_DONE
+    223
+    224	00A7  C7 06 0241r 0000						 MOV	COL_INDEX, 0
+    225
+    226	00AD			     COL_LOOP_INPUT:
+    227	00AD  A1 0241r							 MOV	AX, COL_INDEX
+    228	00B0  3B 06 023Dr						 CMP	AX, COLS
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 5
+LAB42.asm
+
+
+
+    229	00B4  7D 5D							 JGE	NEXT_INPUT_ROW
+    230
+    231	00B6  BA 00F4r							 LEA	DX, NEWLINE
+    232	00B9  B4 09							 MOV	AH, 09H
+    233	00BB  CD 21							 INT	21H
+    234
+    235	00BD			     PRINT_CURRENT_MATRIX_ELEMENT:
+    236	00BD  BA 0098r							 LEA	DX, ELEM_PREFIX
+    237	00C0  B4 09							 MOV	AH, 09H
+    238	00C2  CD 21							 INT	21H
+    239
+    240	00C4  A1 023Fr							 MOV	AX, ROW_INDEX
+    241	00C7  E8 0180							 CALL	PRINT_NUMBER
+    242
+    243	00CA  BA 009Br							 LEA	DX, ELEM_MID
+    244	00CD  B4 09							 MOV	AH, 09H
+    245	00CF  CD 21							 INT	21H
+    246
+    247	00D1  A1 0241r							 MOV	AX, COL_INDEX
+    248	00D4  E8 0173							 CALL	PRINT_NUMBER
+    249
+    250	00D7  BA 009Er							 LEA	DX, ELEM_END
+    251	00DA  B4 09							 MOV	AH, 09H
+    252	00DC  CD 21							 INT	21H
+    253
+    254	00DE  B4 0A							 MOV	AH, 0AH
+    255	00E0  BA 0310r							 LEA	DX, INPUT_BUFFER
+    256	00E3  CD 21							 INT	21H
+    257
+    258	00E5  E8 00D4							 CALL	VALIDATE_INPUT
+    259	00E8  3C 01							 CMP	AL, 1
+    260	00EA  74 1E							 JE	RETRY_MATRIX_ELEMENT
+    261
+    262									 ; SI =	(ROW_INDEX * COLS + COL_INDEX) * 2
+    263	00EC  A1 023Fr							 MOV	AX, ROW_INDEX
+    264	00EF  8B 1E 023Dr						 MOV	BX, COLS
+    265	00F3  F7 E3							 MUL	BX
+    266	00F5  03 06 0241r						 ADD	AX, COL_INDEX
+    267	00F9  D1 E0							 SHL	AX, 1
+    268	00FB  8B F0							 MOV	SI, AX
+    269
+    270	00FD  A1 0245r							 MOV	AX, VALUE
+    271	0100  89 84 0248r						 MOV	MATRIX[SI], AX
+    272
+    273	0104  FF 06 0241r						 INC	COL_INDEX
+    274	0108  EB A3							 JMP	COL_LOOP_INPUT
+    275
+    276	010A			     RETRY_MATRIX_ELEMENT:
+    277	010A  BA 00F4r							 LEA	DX, NEWLINE
+    278	010D  B4 09							 MOV	AH, 09H
+    279	010F  CD 21							 INT	21H
+    280	0111  EB AA							 JMP	PRINT_CURRENT_MATRIX_ELEMENT
+    281
+    282	0113			     NEXT_INPUT_ROW:
+    283	0113  FF 06 023Fr						 INC	ROW_INDEX
+    284	0117  EB 85							 JMP	ROW_LOOP_INPUT
+    285
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 6
+LAB42.asm
+
+
+
+    286	0119			     INPUT_MATRIX_DONE:
+    287	0119  C3							 RET
+    288
+    289	011A			     INPUT_MATRIX ENDP
+    290
+    291	011A			     INPUT_SEARCH_VALUE	PROC
+    292
+    293	011A			     SEARCH_INPUT_LOOP:
+    294	011A  BA 006Dr							 LEA	DX, SEARCH_MSG
+    295	011D  B4 09							 MOV	AH, 09H
+    296	011F  CD 21							 INT	21H
+    297
+    298	0121  B4 0A							 MOV	AH, 0AH
+    299	0123  BA 0310r							 LEA	DX, INPUT_BUFFER
+    300	0126  CD 21							 INT	21H
+    301
+    302	0128  E8 0091							 CALL	VALIDATE_INPUT
+    303	012B  3C 01							 CMP	AL, 1
+    304	012D  74 EB							 JE	SEARCH_INPUT_LOOP
+    305
+    306	012F  A1 0245r							 MOV	AX, VALUE
+    307	0132  A3 0243r							 MOV	SEARCH_VALUE, AX
+    308	0135  C3							 RET
+    309
+    310	0136			     INPUT_SEARCH_VALUE	ENDP
+    311
+    312	0136			     FIND_ELEMENT_COORDS PROC
+    313	0136  BA 00A3r							 LEA	DX, RESULT_HEADER
+    314	0139  B4 09							 MOV	AH, 09H
+    315	013B  CD 21							 INT	21H
+    316
+    317	013D  C6 06 0247r 00						 MOV	FOUND_FLAG, 0
+    318	0142  C7 06 023Fr 0000						 MOV	ROW_INDEX, 0
+    319
+    320	0148			     ROW_LOOP_SEARCH:
+    321	0148  A1 023Fr							 MOV	AX, ROW_INDEX
+    322	014B  3B 06 023Br						 CMP	AX, ROWS
+    323	014F  7D 5C							 JGE	SEARCH_DONE
+    324
+    325	0151  C7 06 0241r 0000						 MOV	COL_INDEX, 0
+    326
+    327	0157			     COL_LOOP_SEARCH:
+    328	0157  A1 0241r							 MOV	AX, COL_INDEX
+    329	015A  3B 06 023Dr						 CMP	AX, COLS
+    330	015E  7D 47							 JGE	NEXT_SEARCH_ROW
+    331
+    332									 ; SI =	(ROW_INDEX * COLS + COL_INDEX) * 2
+    333	0160  A1 023Fr							 MOV	AX, ROW_INDEX
+    334	0163  8B 1E 023Dr						 MOV	BX, COLS
+    335	0167  F7 E3							 MUL	BX
+    336	0169  03 06 0241r						 ADD	AX, COL_INDEX
+    337	016D  D1 E0							 SHL	AX, 1
+    338	016F  8B F0							 MOV	SI, AX
+    339
+    340	0171  8B 84 0248r						 MOV	AX, MATRIX[SI]
+    341	0175  3B 06 0243r						 CMP	AX, SEARCH_VALUE
+    342	0179  75 26							 JNE	NOT_MATCH
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 7
+LAB42.asm
+
+
+
+    343
+    344	017B  C6 06 0247r 01						 MOV	FOUND_FLAG, 1
+    345
+    346	0180  BA 00BEr							 LEA	DX, FOUND_MSG
+    347	0183  B4 09							 MOV	AH, 09H
+    348	0185  CD 21							 INT	21H
+    349
+    350	0187  A1 023Fr							 MOV	AX, ROW_INDEX
+    351	018A  E8 00BD							 CALL	PRINT_NUMBER
+    352
+    353	018D  BA 00CCr							 LEA	DX, FOUND_MID
+    354	0190  B4 09							 MOV	AH, 09H
+    355	0192  CD 21							 INT	21H
+    356
+    357	0194  A1 0241r							 MOV	AX, COL_INDEX
+    358	0197  E8 00B0							 CALL	PRINT_NUMBER
+    359
+    360	019A  BA 00CFr							 LEA	DX, FOUND_END
+    361	019D  B4 09							 MOV	AH, 09H
+    362	019F  CD 21							 INT	21H
+    363
+    364	01A1			     NOT_MATCH:
+    365	01A1  FF 06 0241r						 INC	COL_INDEX
+    366	01A5  EB B0							 JMP	COL_LOOP_SEARCH
+    367
+    368	01A7			     NEXT_SEARCH_ROW:
+    369	01A7  FF 06 023Fr						 INC	ROW_INDEX
+    370	01AB  EB 9B							 JMP	ROW_LOOP_SEARCH
+    371
+    372	01AD			     SEARCH_DONE:
+    373	01AD  80 3E 0247r 01						 CMP	FOUND_FLAG, 1
+    374	01B2  74 07							 JE	SEARCH_EXIT
+    375
+    376	01B4  BA 00D1r							 LEA	DX, NOT_FOUND_MSG
+    377	01B7  B4 09							 MOV	AH, 09H
+    378	01B9  CD 21							 INT	21H
+    379
+    380	01BB			     SEARCH_EXIT:
+    381	01BB  C3							 RET
+    382
+    383	01BC			     FIND_ELEMENT_COORDS ENDP
+    384
+    385	01BC			     VALIDATE_INPUT PROC
+    386	01BC  A0 0311r							 MOV	AL, [INPUT_BUFFER+1]
+    387	01BF  3C 00							 CMP	AL, 0
+    388	01C1  74 69							 JE	EMPTY_INPUT_LABEL
+    389
+    390	01C3  BE 0312r							 LEA	SI, [INPUT_BUFFER+2]
+    391	01C6  33 C9							 XOR	CX, CX
+    392	01C8  8A 0E 0311r						 MOV	CL, [INPUT_BUFFER+1]
+    393
+    394	01CC  33 C0							 XOR	AX, AX
+    395	01CE  33 FF							 XOR	DI, DI
+    396
+    397	01D0  8A 1C							 MOV	BL, [SI]
+    398	01D2  80 FB 2D							 CMP	BL, '-'
+    399	01D5  75 0A							 JNE	CHECK_FIRST_DIGIT
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 8
+LAB42.asm
+
+
+
+    400
+    401	01D7  80 F9 01							 CMP	CL, 1
+    402	01DA  74 5A							 JE	INVALID_INPUT_LABEL
+    403
+    404	01DC  BF 0001							 MOV	DI, 1
+    405	01DF  46							 INC	SI
+    406	01E0  49							 DEC	CX
+    407
+    408	01E1			     CHECK_FIRST_DIGIT:
+    409	01E1  83 F9 00							 CMP	CX, 0
+    410	01E4  74 50							 JE	INVALID_INPUT_LABEL
+    411
+    412	01E6			     VALIDATE_LOOP:
+    413	01E6  8A 1C							 MOV	BL, [SI]
+    414
+    415	01E8  80 FB 30							 CMP	BL, '0'
+    416	01EB  72 49							 JB	INVALID_INPUT_LABEL
+    417	01ED  80 FB 39							 CMP	BL, '9'
+    418	01F0  77 44							 JA	INVALID_INPUT_LABEL
+    419
+    420	01F2  BB 000A							 MOV	BX, 10
+    421	01F5  F7 E3							 MUL	BX
+    422	01F7  72 47							 JC	RANGE_ERROR_LABEL_VALIDATE
+    423
+    424	01F9  8A 1C							 MOV	BL, [SI]
+    425	01FB  80 EB 30							 SUB	BL, '0'
+    426	01FE  32 FF							 XOR	BH, BH
+    427	0200  03 C3							 ADD	AX, BX
+    428	0202  72 3C							 JC	RANGE_ERROR_LABEL_VALIDATE
+    429
+    430	0204  46							 INC	SI
+    431	0205  E2 DF							 LOOP	VALIDATE_LOOP
+    432
+    433	0207  83 FF 01							 CMP	DI, 1
+    434	020A  74 08							 JE	CHECK_NEGATIVE_RANGE
+    435
+    436	020C  3D 7FFF							 CMP	AX, 32767
+    437	020F  77 2F							 JA	RANGE_ERROR_LABEL_VALIDATE
+    438	0211  EB 13 90							 JMP	STORE_VALUE
+    439
+    440	0214			     CHECK_NEGATIVE_RANGE:
+    441	0214  3D 8000							 CMP	AX, 8000H
+    442	0217  77 27							 JA	RANGE_ERROR_LABEL_VALIDATE
+    443
+    444	0219  3D 8000							 CMP	AX, 8000H
+    445	021C  74 05							 JE	STORE_NEGATIVE_MIN
+    446
+    447	021E  F7 D8							 NEG	AX
+    448	0220  EB 04 90							 JMP	STORE_VALUE
+    449
+    450	0223			     STORE_NEGATIVE_MIN:
+    451	0223  B8 8000							 MOV	AX, 8000H
+    452
+    453	0226			     STORE_VALUE:
+    454	0226  A3 0245r							 MOV	VALUE, AX
+    455	0229  32 C0							 XOR	AL, AL
+    456	022B  C3							 RET
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 9
+LAB42.asm
+
+
+
+    457
+    458	022C			     EMPTY_INPUT_LABEL:
+    459	022C  BA 018Ar							 LEA	DX, EMPTY_INPUT
+    460	022F  B4 09							 MOV	AH, 09H
+    461	0231  CD 21							 INT	21H
+    462	0233  B0 01							 MOV	AL, 1
+    463	0235  C3							 RET
+    464
+    465	0236			     INVALID_INPUT_LABEL:
+    466	0236  BA 0149r							 LEA	DX, INVALID_INPUT
+    467	0239  B4 09							 MOV	AH, 09H
+    468	023B  CD 21							 INT	21H
+    469	023D  B0 01							 MOV	AL, 1
+    470	023F  C3							 RET
+    471
+    472	0240			     RANGE_ERROR_LABEL_VALIDATE:
+    473	0240  BA 01BAr							 LEA	DX, OVERFLOW_ERROR
+    474	0243  B4 09							 MOV	AH, 09H
+    475	0245  CD 21							 INT	21H
+    476	0247  B0 01							 MOV	AL, 1
+    477	0249  C3							 RET
+    478
+    479	024A			     VALIDATE_INPUT ENDP
+    480
+    481	024A			     PRINT_NUMBER PROC
+    482	024A  50							 PUSH	AX
+    483	024B  53							 PUSH	BX
+    484	024C  51							 PUSH	CX
+    485	024D  52							 PUSH	DX
+    486
+    487	024E  3D 8000							 CMP	AX, 8000H
+    488	0251  75 0C							 JNE	PN_CHECK_SIGN
+    489
+    490	0253  B2 2D							 MOV	DL, '-'
+    491	0255  B4 02							 MOV	AH, 02H
+    492	0257  CD 21							 INT	21H
+    493
+    494	0259  B8 8000							 MOV	AX, 32768
+    495	025C  EB 0F 90							 JMP	PN_POSITIVE
+    496
+    497	025F			     PN_CHECK_SIGN:
+    498	025F  85 C0							 TEST	AX, AX
+    499	0261  79 0A							 JNS	PN_POSITIVE
+    500
+    501	0263  50							 PUSH	AX
+    502
+    503	0264  B2 2D							 MOV	DL, '-'
+    504	0266  B4 02							 MOV	AH, 02H
+    505	0268  CD 21							 INT	21H
+    506
+    507	026A  58							 POP	AX
+    508	026B  F7 D8							 NEG	AX
+    509
+    510	026D			     PN_POSITIVE:
+    511	026D  33 C9							 XOR	CX, CX
+    512	026F  BB 000A							 MOV	BX, 10
+    513
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 10
+LAB42.asm
+
+
+
+    514	0272			     PN_LOOP:
+    515	0272  33 D2							 XOR	DX, DX
+    516	0274  F7 F3							 DIV	BX
+    517	0276  52							 PUSH	DX
+    518	0277  41							 INC	CX
+    519	0278  85 C0							 TEST	AX, AX
+    520	027A  75 F6							 JNZ	PN_LOOP
+    521
+    522	027C			     PN_PRINT:
+    523	027C  5A							 POP	DX
+    524	027D  80 C2 30							 ADD	DL, '0'
+    525	0280  B4 02							 MOV	AH, 02H
+    526	0282  CD 21							 INT	21H
+    527	0284  E2 F6							 LOOP	PN_PRINT
+    528
+    529	0286  5A							 POP	DX
+    530	0287  59							 POP	CX
+    531	0288  5B							 POP	BX
+    532	0289  58							 POP	AX
+    533	028A  C3							 RET
+    534
+    535	028B			     PRINT_NUMBER ENDP
+    536
+    537	028B			     CSEG ENDS
+    538				     END MAIN
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 11
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "04/28/26"
+??FILENAME			  Text	 "LAB42	  "
+??TIME				  Text	 "08:51:37"
+??VERSION			  Number 040A
+@CPU				  Text	 0101H
+@CURSEG				  Text	 CSEG
+@FILENAME			  Text	 LAB42
+@WORDSIZE			  Text	 2
+ASK_EXIT			  Near	 CSEG:0011
+BAD_COLS			  Near	 CSEG:0088
+BAD_ROWS			  Near	 CSEG:0059
+CHECK_FIRST_DIGIT		  Near	 CSEG:01E1
+CHECK_NEGATIVE_RANGE		  Near	 CSEG:0214
+COLS				  Word	 DSEG:023D
+COLS_MSG			  Byte	 DSEG:0020
+COL_INDEX			  Word	 DSEG:0241
+COL_LOOP_INPUT			  Near	 CSEG:00AD
+COL_LOOP_SEARCH			  Near	 CSEG:0157
+ELEM_END			  Byte	 DSEG:009E
+ELEM_MID			  Byte	 DSEG:009B
+ELEM_PREFIX			  Byte	 DSEG:0098
+EMPTY_INPUT			  Byte	 DSEG:018A
+EMPTY_INPUT_LABEL		  Near	 CSEG:022C
+ENTER_ELEMENTS			  Byte	 DSEG:0043
+EXIT_PROGRAM			  Near	 CSEG:002D
+EXIT_STRING			  Byte	 DSEG:00F7
+EXIT_WRONG_ANSWER		  Byte	 DSEG:011A
+FIND_ELEMENT_COORDS		  Near	 CSEG:0136
+FOUND_END			  Byte	 DSEG:00CF
+FOUND_FLAG			  Byte	 DSEG:0247
+FOUND_MID			  Byte	 DSEG:00CC
+FOUND_MSG			  Byte	 DSEG:00BE
+INPUT_BUFFER			  Byte	 DSEG:0310
+INPUT_COLS			  Near	 CSEG:0062
+INPUT_MATRIX			  Near	 CSEG:0091
+INPUT_MATRIX_DONE		  Near	 CSEG:0119
+INPUT_MATRIX_SIZE		  Near	 CSEG:0031
+INPUT_ROWS			  Near	 CSEG:0031
+INPUT_SEARCH_VALUE		  Near	 CSEG:011A
+INVALID_INPUT			  Byte	 DSEG:0149
+INVALID_INPUT_LABEL		  Near	 CSEG:0236
+MAIN				  Far	 CSEG:0000
+MAIN_LOOP			  Near	 CSEG:0005
+MATRIX				  Word	 DSEG:0248
+NEWLINE				  Byte	 DSEG:00F4
+NEXT_INPUT_ROW			  Near	 CSEG:0113
+NEXT_SEARCH_ROW			  Near	 CSEG:01A7
+NOT_FOUND_MSG			  Byte	 DSEG:00D1
+NOT_MATCH			  Near	 CSEG:01A1
+OVERFLOW_ERROR			  Byte	 DSEG:01BA
+PN_CHECK_SIGN			  Near	 CSEG:025F
+PN_LOOP				  Near	 CSEG:0272
+PN_POSITIVE			  Near	 CSEG:026D
+PN_PRINT			  Near	 CSEG:027C
+Turbo Assembler	 Version 4.1	    04/28/26 08:51:37	    Page 12
+Symbol Table
+
+
+
+PRINT_CURRENT_MATRIX_ELEMENT	  Near	 CSEG:00BD
+PRINT_NUMBER			  Near	 CSEG:024A
+RANGE_ERROR			  Byte	 DSEG:01FC
+RANGE_ERROR_LABEL_VALIDATE	  Near	 CSEG:0240
+RESULT_HEADER			  Byte	 DSEG:00A3
+RETRY_MATRIX_ELEMENT		  Near	 CSEG:010A
+ROWS				  Word	 DSEG:023B
+ROWS_MSG			  Byte	 DSEG:0000
+ROW_INDEX			  Word	 DSEG:023F
+ROW_LOOP_INPUT			  Near	 CSEG:009E
+ROW_LOOP_SEARCH			  Near	 CSEG:0148
+SEARCH_DONE			  Near	 CSEG:01AD
+SEARCH_EXIT			  Near	 CSEG:01BB
+SEARCH_INPUT_LOOP		  Near	 CSEG:011A
+SEARCH_MSG			  Byte	 DSEG:006D
+SEARCH_VALUE			  Word	 DSEG:0243
+STORE_NEGATIVE_MIN		  Near	 CSEG:0223
+STORE_VALUE			  Near	 CSEG:0226
+VALIDATE_INPUT			  Near	 CSEG:01BC
+VALIDATE_LOOP			  Near	 CSEG:01E6
+VALUE				  Word	 DSEG:0245
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+CSEG				  16  028B Para	  Public  CODE
+DSEG				  16  031A Para	  Public  DATA
+STSEG				  16  0140 Para	  Stack	  STACK
+

@@ -1,0 +1,9 @@
+
+ Start  Stop   Length Name               Class
+
+ 00000H 0013FH 00140H STSEG              STACK
+ 00140H 00381H 00242H DSEG               DATA
+ 00390H 00573H 001E4H CSEG               CODE
+
+Program entry point at 0039:0000
+

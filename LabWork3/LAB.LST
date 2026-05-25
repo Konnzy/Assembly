@@ -1,0 +1,531 @@
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 1
+LAB.ASM
+
+
+
+      1	0000			     STSEG SEGMENT PARA	STACK 'STACK'
+      2	0000  40*(53 54	41 43 4B)		   DB 64 DUP('STACK')
+      3	0140			     STSEG ENDS
+      4
+      5	0000			     DSEG SEGMENT PARA PUBLIC 'DATA'
+      6	0000  0D 0A 45 6E 74 65	72+	     ENTERSTR	       DB 13,10,"Enter a number	for X(-30 to 32767): $"
+      7	      20 61 20 6E 75 6D	62+
+      8	      65 72 20 66 6F 72	20+
+      9	      58 28 2D 33 30 20	74+
+     10	      6F 20 33 32 37 36	37+
+     11	      29 3A 20 24
+     12	0027  0D 0A 5A 20 3D 20	24	     RESULT_STRING     DB 13,10,"Z = $"
+     13	002E  0D 0A 44 6F 20 79	6F+	     EXIT_STRING       DB 13,10,"Do you	want to	continue? (Y/N): $"
+     14	      75 20 77 61 6E 74	20+
+     15	      74 6F 20 63 6F 6E	74+
+     16	      69 6E 75 65 3F 20	28+
+     17	      59 2F 4E 29 3A 20	24
+     18	0051  0D 0A 59 6F 75 72	20+	     EXIT_WRONG_ANSWER DB 13,10,"Your answer is	not Y or N. Please try again. $"
+     19	      61 6E 73 77 65 72	20+
+     20	      69 73 20 6E 6F 74	20+
+     21	      59 20 6F 72 20 4E	2E+
+     22	      20 50 6C 65 61 73	65+
+     23	      20 74 72 79 20 61	67+
+     24	      61 69 6E 2E 20 24
+     25	0081  0D 0A 49 6E 76 61	6C+	     INVALID_INPUT     DB 13,10,"Invalid input.	Please enter a number between -30 and 32767.+
+     26	      69 64 20 69 6E 70	75+  $"
+     27	      74 2E 20 50 6C 65	61+
+     28	      73 65 20 65 6E 74	65+
+     29	      72 20 61 20 6E 75	6D+
+     30	      62 65 72 20 62 65	74+
+     31	      77 65 65 6E 20 2D	33+
+     32	      30 20 61 6E 64 20	33+
+     33	      32 37 36 37 2E 20	24
+     34	00C0  0D 0A 49 6E 70 75	74+	     EMPTY_INPUT       DB 13,10,"Input cannot be empty.	Please enter a number. $"
+     35	      20 63 61 6E 6E 6F	74+
+     36	      20 62 65 20 65 6D	70+
+     37	      74 79 2E 20 50 6C	65+
+     38	      61 73 65 20 65 6E	74+
+     39	      65 72 20 61 20 6E	75+
+     40	      6D 62 65 72 2E 20	24
+     41	00F1  0D 0A 4F 76 65 72	66+	     OVERFLOW_ERROR    DB 13,10,"Overflow error. Please	enter a	number between -30 and	    +
+     42	      6C 6F 77 20 65 72	72+  32767. $"
+     43	      6F 72 2E 20 50 6C	65+
+     44	      61 73 65 20 65 6E	74+
+     45	      65 72 20 61 20 6E	75+
+     46	      6D 62 65 72 20 62	65+
+     47	      74 77 65 65 6E 20	2D+
+     48	      33 30 20 61 6E 64	20+
+     49	      33 32 37 36 37 2E	20+
+     50	      24
+     51	0131  0D 0A 44 69 76 69	73+	     DIVISION_BY_ZERO  DB 13,10,"Division by zero error. Please	enter a	number between -30  +
+     52	      69 6F 6E 20 62 79	20+  and 32767.	$"
+     53	      7A 65 72 6F 20 65	72+
+     54	      72 6F 72 2E 20 50	6C+
+     55	      65 61 73 65 20 65	6E+
+     56	      74 65 72 20 61 20	6E+
+     57	      75 6D 62 65 72 20	62+
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 2
+LAB.ASM
+
+
+
+     58	      65 74 77 65 65 6E	20+
+     59	      2D 33 30 20 61 6E	64+
+     60	      20 33 32 37 36 37	2E+
+     61	      20 24
+     62
+     63	0179  09 09 20 20 20 5F	5F+	     Z_FUNC_TITLE      DB 9, 9,	'   _____  ,-',	13, 10
+     64	      5F 5F 5F 20 20 2C	2D+
+     65	      0D 0A
+     66	0189  09 09 20 20 2F 5F	5F+			       DB 9, 9,	'  /__	/  | (36x^2 - 17x + 1) / x   if	0 < x <= 6', 13, 10
+     67	      20 20 2F 20 20 7C	20+
+     68	      28 33 36 78 5E 32	20+
+     69	      2D 20 31 37 78 20	2B+
+     70	      20 31 29 20 2F 20	78+
+     71	      20 20 20 69 66 20	30+
+     72	      20 3C 20 78 20 3C	3D+
+     73	      20 36 0D 0A
+     74	01BE  09 09 20 20 20 20	2F+			       DB 9, 9,	'    / / --< 35x^2 - 2x	+ 1	     if	x <= 0', 13, 10
+     75	      20 2F 20 2D 2D 3C	20+
+     76	      33 35 78 5E 32 20	2D+
+     77	      20 32 78 20 2B 20	31+
+     78	      20 20 20 20 20 20	20+
+     79	      20 20 20 69 66 20	78+
+     80	      20 3C 3D 20 30 0D	0A
+     81	01EF  09 09 20 20 20 2F	20+			       DB 9, 9,	'   / /__  | 1250 / x		     if	x > 6',	13, 10
+     82	      2F 5F 5F 20 20 7C	20+
+     83	      31 32 35 30 20 2F	20+
+     84	      78 20 20 20 20 20	20+
+     85	      20 20 20 20 20 20	20+
+     86	      20 20 20 69 66 20	78+
+     87	      20 3E 20 36 0D 0A
+     88	021F  09 09 20 20 2F 5F	5F+			       DB 9, 9,	'  /____/  `-',	13, 10
+     89	      5F 5F 2F 20 20 60	2D+
+     90	      0D 0A
+     91	022F  24					       DB '$'
+     92
+     93	0230  ????			     RESULT	       DW ?
+     94	0232  ????			     REMAINDER	       DW ?
+     95	0234  ????			     DIVISOR_SAVE      DW ?
+     96	0236  ??			     IS_DIVISION       DB ?
+     97	0237  ????			     VALUE	       DW ?
+     98
+     99	0239  07			     INPUT_BUFFER      DB 7
+    100	023A  ??					       DB ?
+    101	023B  07*(??)					       DB 7 DUP(?)
+    102	0242			     DSEG ENDS
+    103
+    104	0000			     CSEG SEGMENT PARA PUBLIC 'CODE'
+    105									 ASSUME	CS:CSEG, DS:DSEG, SS:STSEG
+    106
+    107	0000			     MAIN PROC FAR
+    108	0000  B8 0000s							 MOV	AX, DSEG
+    109	0003  8E D8							 MOV	DS, AX
+    110
+    111	0005  BA 0179r							 LEA	DX, Z_FUNC_TITLE
+    112	0008  B4 09							 MOV	AH, 09H
+    113	000A  CD 21							 INT	21H
+    114
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 3
+LAB.ASM
+
+
+
+    115	000C				     MAIN_LOOP:
+    116	000C  BA 0000r							 LEA	DX, ENTERSTR
+    117	000F  B4 09							 MOV	AH, 09H
+    118	0011  CD 21							 INT	21H
+    119
+    120	0013  B4 0A							 MOV	AH, 0AH
+    121	0015  BA 0239r							 LEA	DX, INPUT_BUFFER
+    122	0018  CD 21							 INT	21H
+    123
+    124	001A  E8 002E							 CALL	VALIDATE_INPUT
+    125	001D  3C 01							 CMP	AL, 1
+    126	001F  74 EB							 JE	MAIN_LOOP
+    127
+    128	0021  E8 009F							 CALL	CALCULATE_Z
+    129	0024  3C 01							 CMP	AL, 1
+    130	0026  74 E4							 JE	MAIN_LOOP
+    131
+    132	0028  E8 016F							 CALL	PRINT_RESULT
+    133
+    134	002B				     ASK_EXIT:
+    135	002B  BA 002Er							 LEA	DX, EXIT_STRING
+    136	002E  B4 09							 MOV	AH, 09H
+    137	0030  CD 21							 INT	21H
+    138
+    139	0032  B4 01							 MOV	AH, 01H
+    140	0034  CD 21							 INT	21H
+    141
+    142	0036  3C 59							 CMP	AL, 'Y'
+    143	0038  74 D2							 JE	MAIN_LOOP
+    144	003A  3C 4E							 CMP	AL, 'N'
+    145	003C  74 09							 JE	EXIT_PROGRAM
+    146
+    147	003E  BA 0051r							 LEA	DX, EXIT_WRONG_ANSWER
+    148	0041  B4 09							 MOV	AH, 09H
+    149	0043  CD 21							 INT	21H
+    150	0045  EB E4							 JMP	ASK_EXIT
+    151
+    152	0047				     EXIT_PROGRAM:
+    153	0047  B4 4C							 MOV	AH, 4CH
+    154	0049  CD 21							 INT	21H
+    155	004B			     MAIN ENDP
+    156
+    157	004B			     VALIDATE_INPUT PROC
+    158	004B  A0 023Ar							 MOV	AL, [INPUT_BUFFER+1]
+    159	004E  3C 00							 CMP	AL, 0
+    160	0050  74 53							 JE	EMPTY_INPUT_LABEL
+    161
+    162	0052  BE 023Br							 LEA	SI, [INPUT_BUFFER+2]
+    163	0055  33 C9							 XOR	CX, CX
+    164	0057  8A 0E 023Ar						 MOV	CL, [INPUT_BUFFER+1]
+    165
+    166	005B  33 C0							 XOR	AX, AX
+    167	005D  33 FF							 XOR	DI, DI
+    168
+    169	005F  8A 1C							 MOV	BL, [SI]
+    170	0061  80 FB 2D							 CMP	BL, '-'
+    171	0064  75 0A							 JNE	CHECK_FIRST_DIGIT
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 4
+LAB.ASM
+
+
+
+    172
+    173	0066  80 F9 01							 CMP	CL, 1
+    174	0069  74 44							 JE	INVALID_INPUT_LABEL
+    175	006B  BF 0001							 MOV	DI, 1
+    176	006E  46							 INC	SI
+    177	006F  49							 DEC	CX
+    178
+    179	0070				     CHECK_FIRST_DIGIT:
+    180	0070  83 F9 00							 CMP	CX, 0
+    181	0073  74 3A							 JE	INVALID_INPUT_LABEL
+    182
+    183	0075				     VALIDATE_LOOP:
+    184	0075  8A 1C							 MOV	BL, [SI]
+    185	0077  80 FB 30							 CMP	BL, '0'
+    186	007A  72 33							 JB	INVALID_INPUT_LABEL
+    187	007C  80 FB 39							 CMP	BL, '9'
+    188	007F  77 2E							 JA	INVALID_INPUT_LABEL
+    189
+    190	0081  BB 000A							 MOV	BX, 10
+    191	0084  F7 EB							 IMUL	BX
+    192	0086  70 31							 JO	RANGE_ERROR_LABEL_VALIDATE
+    193
+    194	0088  8A 1C							 MOV	BL, [SI]
+    195	008A  80 EB 30							 SUB	BL, '0'
+    196	008D  32 FF							 XOR	BH, BH
+    197	008F  03 C3							 ADD	AX, BX
+    198	0091  70 26							 JO	RANGE_ERROR_LABEL_VALIDATE
+    199
+    200	0093  46							 INC	SI
+    201	0094  E2 DF							 LOOP	VALIDATE_LOOP
+    202
+    203	0096  83 FF 01							 CMP	DI, 1
+    204	0099  75 04							 JNE	STORE_VALUE
+    205
+    206	009B  F7 D8							 NEG	AX
+    207	009D  70 1A							 JO	RANGE_ERROR_LABEL_VALIDATE
+    208
+    209	009F				     STORE_VALUE:
+    210	009F  A3 0237r							 MOV	VALUE, AX
+    211	00A2  32 C0							 XOR	AL, AL
+    212	00A4  C3							 RET
+    213
+    214	00A5				     EMPTY_INPUT_LABEL:
+    215	00A5  BA 00C0r							 LEA	DX, EMPTY_INPUT
+    216	00A8  B4 09							 MOV	AH, 09H
+    217	00AA  CD 21							 INT	21H
+    218	00AC  B0 01							 MOV	AL, 1
+    219	00AE  C3							 RET
+    220
+    221	00AF				     INVALID_INPUT_LABEL:
+    222	00AF  BA 0081r							 LEA	DX, INVALID_INPUT
+    223	00B2  B4 09							 MOV	AH, 09H
+    224	00B4  CD 21							 INT	21H
+    225	00B6  B0 01							 MOV	AL, 1
+    226	00B8  C3							 RET
+    227
+    228	00B9				     RANGE_ERROR_LABEL_VALIDATE:
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 5
+LAB.ASM
+
+
+
+    229	00B9  BA 00F1r							 LEA	DX, OVERFLOW_ERROR
+    230	00BC  B4 09							 MOV	AH, 09H
+    231	00BE  CD 21							 INT	21H
+    232	00C0  B0 01							 MOV	AL, 1
+    233	00C2  C3							 RET
+    234	00C3			     VALIDATE_INPUT ENDP
+    235
+    236	00C3			     CALCULATE_Z PROC
+    237	00C3  A1 0237r						     MOV    AX,	VALUE
+    238	00C6  C6 06 0236r 00					     MOV    IS_DIVISION, 0
+    239
+    240	00CB  3D 0000						     CMP    AX,	0
+    241	00CE  7E 41						     JLE    CASE_2
+    242	00D0  3D 0006						     CMP    AX,	6
+    243	00D3  7E 03						     JLE    CASE_1
+    244	00D5  EB 63 90						     JMP    CASE_3
+    245
+    246	00D8				     CASE_1:
+    247					     ; Z = (36x^2 - 17x	+ 1) / x, if 0 < x <= 6
+    248
+    249	00D8  8B D8						     MOV    BX,	AX	      ;	BX = x
+    250
+    251	00DA  F7 E8						     IMUL   AX		      ;	DX:AX =	x*x
+    252	00DC  70 7C						     JO	    RANGE_ERROR_LABEL
+    253
+    254	00DE  B9 0024						     MOV    CX,	36
+    255	00E1  F7 E9						     IMUL   CX		      ;	AX = 36*x^2
+    256	00E3  70 75						     JO	    RANGE_ERROR_LABEL
+    257
+    258	00E5  8B F0						     MOV    SI,	AX	      ;	SI = 36*x^2
+    259
+    260	00E7  8B C3						     MOV    AX,	BX	      ;	AX = x
+    261	00E9  B9 0011						     MOV    CX,	17
+    262	00EC  F7 E9						     IMUL   CX		      ;	AX = 17*x
+    263	00EE  70 6A						     JO	    RANGE_ERROR_LABEL
+    264
+    265	00F0  2B F0						     SUB    SI,	AX	      ;	SI = 36*x^2 - 17*x
+    266	00F2  70 66						     JO	    RANGE_ERROR_LABEL
+    267
+    268	00F4  83 C6 01						     ADD    SI,	1	      ;	SI = 36*x^2 - 17*x + 1
+    269	00F7  70 61						     JO	    RANGE_ERROR_LABEL
+    270
+    271	00F9  8B C6						     MOV    AX,	SI
+    272	00FB  99						     CWD
+    273	00FC  F7 FB						     IDIV   BX		      ;	AX = quotient, DX = remainder
+    274
+    275	00FE  A3 0230r						     MOV    RESULT, AX
+    276	0101  89 16 0232r					     MOV    REMAINDER, DX
+    277	0105  89 1E 0234r					     MOV    DIVISOR_SAVE, BX
+    278	0109  C6 06 0236r 01					     MOV    IS_DIVISION, 1
+    279	010E  32 C0						     XOR    AL,	AL
+    280	0110  C3						     RET
+    281
+    282	0111				     CASE_2:
+    283					     ; Z = 35x^2 - 2x +	1, if x	<= 0
+    284
+    285	0111  F7 E8						     IMUL   AX		      ;	DX:AX =	x*x
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 6
+LAB.ASM
+
+
+
+    286	0113  70 45						     JO	    RANGE_ERROR_LABEL
+    287
+    288	0115  B9 0023						     MOV    CX,	35
+    289	0118  F7 E9						     IMUL   CX		      ;	AX = 35*x^2
+    290	011A  70 3E						     JO	    RANGE_ERROR_LABEL
+    291
+    292	011C  8B F0						     MOV    SI,	AX	      ;	SI = 35*x^2
+    293
+    294	011E  A1 0237r						     MOV    AX,	VALUE
+    295	0121  03 C0						     ADD    AX,	AX	      ;	AX = 2*x
+    296	0123  70 35						     JO	    RANGE_ERROR_LABEL
+    297
+    298	0125  2B F0						     SUB    SI,	AX	      ;	SI = 35*x^2 - 2*x
+    299	0127  70 31						     JO	    RANGE_ERROR_LABEL
+    300
+    301	0129  83 C6 01						     ADD    SI,	1	      ;	SI = 35*x^2 - 2*x + 1
+    302	012C  70 2C						     JO	    RANGE_ERROR_LABEL
+    303
+    304	012E  89 36 0230r					     MOV    RESULT, SI
+    305	0132  C6 06 0236r 00					     MOV    IS_DIVISION, 0
+    306	0137  32 C0						     XOR    AL,	AL
+    307	0139  C3						     RET
+    308
+    309	013A				     CASE_3:
+    310					     ; Z = 1250	/ x, if	x > 6
+    311
+    312	013A  8B D8						     MOV    BX,	AX	      ;	BX = x
+    313	013C  83 FB 00						     CMP    BX,	0
+    314	013F  74 23						     JE	    DIVISION_BY_ZERO_LABEL
+    315
+    316	0141  B8 04E2						     MOV    AX,	1250
+    317	0144  99						     CWD
+    318	0145  F7 FB						     IDIV   BX		      ;	AX = quotient, DX = remainder
+    319
+    320	0147  A3 0230r						     MOV    RESULT, AX
+    321	014A  89 16 0232r					     MOV    REMAINDER, DX
+    322	014E  89 1E 0234r					     MOV    DIVISOR_SAVE, BX
+    323	0152  C6 06 0236r 01					     MOV    IS_DIVISION, 1
+    324	0157  32 C0						     XOR    AL,	AL
+    325	0159  C3						     RET
+    326
+    327	015A				     RANGE_ERROR_LABEL:
+    328	015A  BA 00F1r						     LEA    DX,	OVERFLOW_ERROR
+    329	015D  B4 09						     MOV    AH,	09H
+    330	015F  CD 21						     INT    21H
+    331	0161  B0 01						     MOV    AL,	1
+    332	0163  C3						     RET
+    333
+    334	0164				     DIVISION_BY_ZERO_LABEL:
+    335	0164  BA 0131r						     LEA    DX,	DIVISION_BY_ZERO
+    336	0167  B4 09						     MOV    AH,	09H
+    337	0169  CD 21						     INT    21H
+    338	016B  B0 01						     MOV    AL,	1
+    339	016D  C3						     RET
+    340	016E			     CALCULATE_Z ENDP
+    341
+    342	016E			     PRINT_NUMBER PROC
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 7
+LAB.ASM
+
+
+
+    343	016E  53						     PUSH   BX
+    344	016F  51						     PUSH   CX
+    345	0170  52						     PUSH   DX
+    346
+    347	0171  0B C0						     OR	    AX,	AX
+    348	0173  79 08						     JNS    PN_POSITIVE
+    349
+    350	0175  B2 2D						     MOV    DL,	'-'
+    351	0177  B4 02						     MOV    AH,	02H
+    352	0179  CD 21						     INT    21H
+    353	017B  F7 D8						     NEG    AX
+    354
+    355	017D				     PN_POSITIVE:
+    356	017D  33 C9						     XOR    CX,	CX
+    357	017F  BB 000A						     MOV    BX,	10
+    358
+    359	0182				     PN_LOOP:
+    360	0182  33 D2						     XOR    DX,	DX
+    361	0184  F7 F3						     DIV    BX
+    362	0186  52						     PUSH   DX
+    363	0187  41						     INC    CX
+    364	0188  85 C0						     TEST   AX,	AX
+    365	018A  75 F6						     JNZ    PN_LOOP
+    366
+    367	018C				     PN_PRINT:
+    368	018C  5A						     POP    DX
+    369	018D  80 C2 30						     ADD    DL,	'0'
+    370	0190  B4 02						     MOV    AH,	02H
+    371	0192  CD 21						     INT    21H
+    372	0194  E2 F6						     LOOP   PN_PRINT
+    373
+    374	0196  5A						     POP    DX
+    375	0197  59						     POP    CX
+    376	0198  5B						     POP    BX
+    377	0199  C3						     RET
+    378	019A			     PRINT_NUMBER ENDP
+    379
+    380	019A			     PRINT_RESULT PROC
+    381	019A  BA 0027r						     LEA    DX,	RESULT_STRING
+    382	019D  B4 09						     MOV    AH,	09H
+    383	019F  CD 21						     INT    21H
+    384
+    385	01A1  A1 0230r						     MOV    AX,	RESULT
+    386	01A4  E8 FFC7						     CALL   PRINT_NUMBER
+    387
+    388	01A7  80 3E 0236r 01					     CMP    IS_DIVISION, 1
+    389	01AC  75 2B						     JNE    PR_DONE
+    390
+    391	01AE  A1 0232r						     MOV    AX,	REMAINDER
+    392	01B1  3D 0000						     CMP    AX,	0
+    393	01B4  74 23						     JE	    PR_DONE
+    394
+    395								     ; якщо	остача від'ємна — зробити	її+
+    396				     додатною
+    397	01B6  0B C0						     OR	    AX,	AX
+    398	01B8  79 02						     JNS    PR_REM_OK
+    399	01BA  F7 D8						     NEG    AX
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 8
+LAB.ASM
+
+
+
+    400
+    401	01BC				     PR_REM_OK:
+    402	01BC  50						     PUSH   AX
+    403
+    404	01BD  B2 20						     MOV    DL,	' '
+    405	01BF  B4 02						     MOV    AH,	02H
+    406	01C1  CD 21						     INT    21H
+    407
+    408	01C3  58						     POP    AX
+    409	01C4  E8 FFA7						     CALL   PRINT_NUMBER
+    410
+    411	01C7  B2 2F						     MOV    DL,	'/'
+    412	01C9  B4 02						     MOV    AH,	02H
+    413	01CB  CD 21						     INT    21H
+    414
+    415	01CD  A1 0234r						     MOV    AX,	DIVISOR_SAVE
+    416	01D0  0B C0						     OR	    AX,	AX
+    417	01D2  79 02						     JNS    PR_DIV_OK
+    418	01D4  F7 D8						     NEG    AX
+    419
+    420	01D6				     PR_DIV_OK:
+    421	01D6  E8 FF95						     CALL   PRINT_NUMBER
+    422
+    423	01D9				     PR_DONE:
+    424	01D9  C3						     RET
+    425	01DA			     PRINT_RESULT ENDP
+    426
+    427	01DA			     CSEG ENDS
+    428				     END MAIN
+Turbo Assembler	 Version 4.1	    04/15/26 18:49:08	    Page 9
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "04/15/26"
+??FILENAME			  Text	 "LAB	  "
+??TIME				  Text	 "18:49:07"
+??VERSION			  Number 040A
+@CPU				  Text	 0101H
+@CURSEG				  Text	 CSEG
+@FILENAME			  Text	 LAB
+@WORDSIZE			  Text	 2
+ASK_EXIT			  Near	 CSEG:002B
+CALCULATE_Z			  Near	 CSEG:00C3
+CASE_1				  Near	 CSEG:00D8
+CASE_2				  Near	 CSEG:0111
+CASE_3				  Near	 CSEG:013A
+CHECK_FIRST_DIGIT		  Near	 CSEG:0070
+DIVISION_BY_ZERO		  Byte	 DSEG:0131
+DIVISION_BY_ZERO_LABEL		  Near	 CSEG:0164
+DIVISOR_SAVE			  Word	 DSEG:0234
+EMPTY_INPUT			  Byte	 DSEG:00C0
+EMPTY_INPUT_LABEL		  Near	 CSEG:00A5
+ENTERSTR			  Byte	 DSEG:0000
+EXIT_PROGRAM			  Near	 CSEG:0047
+EXIT_STRING			  Byte	 DSEG:002E
+EXIT_WRONG_ANSWER		  Byte	 DSEG:0051
+INPUT_BUFFER			  Byte	 DSEG:0239
+INVALID_INPUT			  Byte	 DSEG:0081
+INVALID_INPUT_LABEL		  Near	 CSEG:00AF
+IS_DIVISION			  Byte	 DSEG:0236
+MAIN				  Far	 CSEG:0000
+MAIN_LOOP			  Near	 CSEG:000C
+OVERFLOW_ERROR			  Byte	 DSEG:00F1
+PN_LOOP				  Near	 CSEG:0182
+PN_POSITIVE			  Near	 CSEG:017D
+PN_PRINT			  Near	 CSEG:018C
+PRINT_NUMBER			  Near	 CSEG:016E
+PRINT_RESULT			  Near	 CSEG:019A
+PR_DIV_OK			  Near	 CSEG:01D6
+PR_DONE				  Near	 CSEG:01D9
+PR_REM_OK			  Near	 CSEG:01BC
+RANGE_ERROR_LABEL		  Near	 CSEG:015A
+RANGE_ERROR_LABEL_VALIDATE	  Near	 CSEG:00B9
+REMAINDER			  Word	 DSEG:0232
+RESULT				  Word	 DSEG:0230
+RESULT_STRING			  Byte	 DSEG:0027
+STORE_VALUE			  Near	 CSEG:009F
+VALIDATE_INPUT			  Near	 CSEG:004B
+VALIDATE_LOOP			  Near	 CSEG:0075
+VALUE				  Word	 DSEG:0237
+Z_FUNC_TITLE			  Byte	 DSEG:0179
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+CSEG				  16  01DA Para	  Public  CODE
+DSEG				  16  0242 Para	  Public  DATA
+STSEG				  16  0140 Para	  Stack	  STACK
+

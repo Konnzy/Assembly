@@ -1,0 +1,368 @@
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 1
+LAB2.ASM
+
+
+
+      1				     PRINT_STR MACRO MSG
+      2						       LEA DX, MSG
+      3						       MOV AH, 09H
+      4						       INT 21H
+      5				     ENDM
+      6
+      7	0000			     STSEG SEGMENT PARA	STACK 'STACK'
+      8	0000  40*(53 54	41 43 4B)		   DB 64 DUP('STACK')
+      9	0140			     STSEG ENDS
+     10
+     11	0000			     DSEG SEGMENT PARA PUBLIC 'DATA'
+     12	0000  57 65 6C 63 6F 6D	65+	     WELCOME_STRING    DB "Welcome to the multiplication by 3 program! $"
+     13	      20 74 6F 20 74 68	65+
+     14	      20 6D 75 6C 74 69	70+
+     15	      6C 69 63 61 74 69	6F+
+     16	      6E 20 62 79 20 33	20+
+     17	      70 72 6F 67 72 61	6D+
+     18	      21 20 24
+     19	002D  0D 0A 45 6E 74 65	72+	     ENTERSTR	       DB 13,10,"Enter a number(-10922 to 10922): $"
+     20	      20 61 20 6E 75 6D	62+
+     21	      65 72 28 2D 31 30	39+
+     22	      32 32 20 74 6F 20	31+
+     23	      30 39 32 32 29 3A	20+
+     24	      24
+     25	0051  0D 0A 54 68 65 20	72+	     RESULT_STRING     DB 13,10,"The result is:	$"
+     26	      65 73 75 6C 74 20	69+
+     27	      73 3A 20 24
+     28	0063  0D 0A 44 6F 20 79	6F+	     EXIT_STRING       DB 13,10,"Do you	want to	continue? (Y/N): $"
+     29	      75 20 77 61 6E 74	20+
+     30	      74 6F 20 63 6F 6E	74+
+     31	      69 6E 75 65 3F 20	28+
+     32	      59 2F 4E 29 3A 20	24
+     33	0086  0D 0A 59 6F 75 72	20+	     EXIT_WRONG_ANSWER DB 13,10,"Your answer is	not Y or N. Please try again. $"
+     34	      61 6E 73 77 65 72	20+
+     35	      69 73 20 6E 6F 74	20+
+     36	      59 20 6F 72 20 4E	2E+
+     37	      20 50 6C 65 61 73	65+
+     38	      20 74 72 79 20 61	67+
+     39	      61 69 6E 2E 20 24
+     40	00B6  0D 0A 49 6E 76 61	6C+	     INVALID_INPUT     DB 13,10,"Invalid input.	Please enter a number between -10922 and    +
+     41	      69 64 20 69 6E 70	75+  10922. $"
+     42	      74 2E 20 50 6C 65	61+
+     43	      73 65 20 65 6E 74	65+
+     44	      72 20 61 20 6E 75	6D+
+     45	      62 65 72 20 62 65	74+
+     46	      77 65 65 6E 20 2D	31+
+     47	      30 39 32 32 20 61	6E+
+     48	      64 20 31 30 39 32	32+
+     49	      2E 20 24
+     50	00F8  0D 0A 49 6E 70 75	74+	     EMPTY_INPUT       DB 13,10,"Input cannot be empty.	Please enter a number. $"
+     51	      20 63 61 6E 6E 6F	74+
+     52	      20 62 65 20 65 6D	70+
+     53	      74 79 2E 20 50 6C	65+
+     54	      61 73 65 20 65 6E	74+
+     55	      65 72 20 61 20 6E	75+
+     56	      6D 62 65 72 2E 20	24
+     57	0129  0D 0A 4F 76 65 72	66+	     OVERFLOW_ERROR    DB 13,10,"Overflow error. Please	enter a	number between -10922 and   +
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 2
+LAB2.ASM
+
+
+
+     58	      6C 6F 77 20 65 72	72+  10922. $"
+     59	      6F 72 2E 20 50 6C	65+
+     60	      61 73 65 20 65 6E	74+
+     61	      65 72 20 61 20 6E	75+
+     62	      6D 62 65 72 20 62	65+
+     63	      74 77 65 65 6E 20	2D+
+     64	      31 30 39 32 32 20	61+
+     65	      6E 64 20 31 30 39	32+
+     66	      32 2E 20 24
+     67
+     68	016C  ????			     VALUE	       DW ?
+     69	016E  ????			     RESULT	       DW ?
+     70
+     71	0170  07			     INPUT_BUFFER      DB 7
+     72	0171  ??					       DB ?
+     73	0172  07*(??)					       DB 7 DUP(?)
+     74	0179			     DSEG ENDS
+     75
+     76	0000			     CSEG SEGMENT PARA PUBLIC 'CODE'
+     77								  ASSUME    CS:CSEG, DS:DSEG, SS:STSEG
+     78
+     79	0000			     MAIN PROC FAR
+     80	0000  B8 0000s						  MOV	    AX,	DSEG
+     81	0003  8E D8						  MOV	    DS,	AX
+     82
+     83								  PRINT_STR WELCOME_STRING
+1    84	0005  BA 0000r				       LEA DX, WELCOME_STRING
+1    85	0008  B4 09				       MOV AH, 09H
+1    86	000A  CD 21				       INT 21H
+     87
+     88	000C				     MAIN_LOOP:
+     89								  PRINT_STR ENTERSTR
+1    90	000C  BA 002Dr				       LEA DX, ENTERSTR
+1    91	000F  B4 09				       MOV AH, 09H
+1    92	0011  CD 21				       INT 21H
+     93
+     94	0013  B4 0A						  MOV	    AH,	0AH
+     95	0015  BA 0170r						  LEA	    DX,	INPUT_BUFFER
+     96	0018  CD 21						  INT	    21H
+     97
+     98	001A  E8 002A						  CALL	    TRANSFORM_TO_NUMERIC
+     99	001D  E8 0068						  CALL	    MULTIPLY_BY_3
+    100	0020  3C 01						  CMP	    AL,	1
+    101	0022  74 E8						  JE	    MAIN_LOOP
+    102
+    103	0024  E8 00C8						  CALL	    PRINT_RESULT
+    104
+    105	0027				     ASK_EXIT:
+    106								  PRINT_STR EXIT_STRING
+1   107	0027  BA 0063r				       LEA DX, EXIT_STRING
+1   108	002A  B4 09				       MOV AH, 09H
+1   109	002C  CD 21				       INT 21H
+    110
+    111	002E  B4 01						  MOV	    AH,	01H
+    112	0030  CD 21						  INT	    21H
+    113
+    114	0032  3C 59						  CMP	    AL,	'Y'
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 3
+LAB2.ASM
+
+
+
+    115	0034  74 D6						  JE	    MAIN_LOOP
+    116	0036  3C 4E						  CMP	    AL,	'N'
+    117	0038  74 09						  JE	    EXIT_PROGRAM
+    118
+    119	003A  BA 0086r						  LEA	    DX,	EXIT_WRONG_ANSWER
+    120	003D  B4 09						  MOV	    AH,	09H
+    121	003F  CD 21						  INT	    21H
+    122	0041  EB E4						  JMP	    ASK_EXIT
+    123
+    124	0043				     EXIT_PROGRAM:
+    125	0043  B4 4C						  MOV	    AH,	4CH
+    126	0045  CD 21						  INT	    21H
+    127	0047			     MAIN ENDP
+    128
+    129	0047			     TRANSFORM_TO_NUMERIC PROC
+    130	0047  BE 0172r						  LEA	    SI,	[INPUT_BUFFER+2]
+    131
+    132	004A  33 C9						  XOR	    CX,	CX
+    133	004C  8A 0E 0171r					  MOV	    CL,	[INPUT_BUFFER+1]
+    134
+    135	0050  33 C0						  XOR	    AX,	AX
+    136	0052  33 FF						  XOR	    DI,	DI
+    137
+    138	0054  8A 14						  MOV	    DL,	[SI]
+    139	0056  80 FA 2D						  CMP	    DL,	'-'
+    140	0059  75 05						  JNE	    CONVERT_LOOP_START
+    141
+    142	005B  BF 0001						  MOV	    DI,	1
+    143	005E  46						  INC	    SI
+    144	005F  49						  DEC	    CX
+    145
+    146	0060				     CONVERT_LOOP_START:
+    147	0060  83 F9 00						  CMP	    CX,	0
+    148	0063  74 1C						  JE	    STORE_ZERO
+    149
+    150	0065				     CONVERT_LOOP:
+    151	0065  BB 000A						  MOV	    BX,	10
+    152	0068  F7 EB						  IMUL	    BX
+    153
+    154	006A  8A 14						  MOV	    DL,	[SI]
+    155	006C  80 EA 30						  SUB	    DL,	'0'
+    156	006F  32 F6						  XOR	    DH,	DH
+    157	0071  03 C2						  ADD	    AX,	DX
+    158
+    159	0073  46						  INC	    SI
+    160	0074  E2 EF						  LOOP	    CONVERT_LOOP
+    161
+    162	0076  83 FF 01						  CMP	    DI,	1
+    163	0079  75 02						  JNE	    STORE_VALUE
+    164	007B  F7 D8						  NEG	    AX
+    165
+    166	007D				     STORE_VALUE:
+    167	007D  A3 016Cr						  MOV	    VALUE, AX
+    168	0080  C3						  RET
+    169
+    170	0081				     STORE_ZERO:
+    171	0081  C7 06 016Cr 0000					  MOV	    VALUE, 0
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 4
+LAB2.ASM
+
+
+
+    172	0087  C3						  RET
+    173	0088			     TRANSFORM_TO_NUMERIC ENDP
+    174
+    175	0088			     MULTIPLY_BY_3 PROC
+    176	0088  A0 0171r						  MOV	    AL,	[INPUT_BUFFER+1]
+    177	008B  3C 00						  CMP	    AL,	0
+    178	008D  74 42						  JE	    EMPTY_INPUT_LABEL
+    179
+    180	008F  BE 0172r						  LEA	    SI,	[INPUT_BUFFER+2]
+    181	0092  33 C9						  XOR	    CX,	CX
+    182	0094  8A 0E 0171r					  MOV	    CL,	[INPUT_BUFFER+1]
+    183
+    184	0098  8A 04						  MOV	    AL,	[SI]
+    185	009A  3C 2D						  CMP	    AL,	'-'
+    186	009C  74 10						  JE	    CHECK_MINUS
+    187
+    188	009E				     CHECK_DIGITS:
+    189	009E				     VALIDATE_LOOP:
+    190	009E  8A 04						  MOV	    AL,	[SI]
+    191	00A0  3C 30						  CMP	    AL,	'0'
+    192	00A2  72 37						  JB	    INVALID_INPUT_LABEL
+    193	00A4  3C 39						  CMP	    AL,	'9'
+    194	00A6  77 33						  JA	    INVALID_INPUT_LABEL
+    195
+    196	00A8  46						  INC	    SI
+    197	00A9  E2 F3						  LOOP	    VALIDATE_LOOP
+    198	00AB  EB 0A 90						  JMP	    CHECK_RANGE
+    199
+    200	00AE				     CHECK_MINUS:
+    201	00AE  80 F9 01						  CMP	    CL,	1
+    202	00B1  74 28						  JE	    INVALID_INPUT_LABEL
+    203
+    204	00B3  46						  INC	    SI
+    205	00B4  49						  DEC	    CX
+    206	00B5  EB E7						  JMP	    CHECK_DIGITS
+    207
+    208	00B7				     CHECK_RANGE:
+    209	00B7  A1 016Cr						  MOV	    AX,	VALUE
+    210	00BA  3D D556						  CMP	    AX,	-10922
+    211	00BD  7C 26						  JL	    RANGE_ERROR_LABEL
+    212	00BF  3D 2AAA						  CMP	    AX,	10922
+    213	00C2  7F 21						  JG	    RANGE_ERROR_LABEL
+    214
+    215	00C4  BB 0003						  MOV	    BX,	3
+    216	00C7  F7 EB						  IMUL	    BX
+    217	00C9  70 1A						  JO	    RANGE_ERROR_LABEL
+    218
+    219	00CB  A3 016Er						  MOV	    RESULT, AX
+    220	00CE  32 C0						  XOR	    AL,	AL
+    221	00D0  C3						  RET
+    222
+    223	00D1				     EMPTY_INPUT_LABEL:
+    224								  PRINT_STR EMPTY_INPUT
+1   225	00D1  BA 00F8r				       LEA DX, EMPTY_INPUT
+1   226	00D4  B4 09				       MOV AH, 09H
+1   227	00D6  CD 21				       INT 21H
+    228	00D8  B0 01						  MOV	    AL,	1
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 5
+LAB2.ASM
+
+
+
+    229	00DA  C3						  RET
+    230
+    231	00DB				     INVALID_INPUT_LABEL:
+    232								  PRINT_STR INVALID_INPUT
+1   233	00DB  BA 00B6r				       LEA DX, INVALID_INPUT
+1   234	00DE  B4 09				       MOV AH, 09H
+1   235	00E0  CD 21				       INT 21H
+    236	00E2  B0 01						  MOV	    AL,	1
+    237	00E4  C3						  RET
+    238
+    239	00E5				     RANGE_ERROR_LABEL:
+    240								  PRINT_STR OVERFLOW_ERROR
+1   241	00E5  BA 0129r				       LEA DX, OVERFLOW_ERROR
+1   242	00E8  B4 09				       MOV AH, 09H
+1   243	00EA  CD 21				       INT 21H
+    244	00EC  B0 01						  MOV	    AL,	1
+    245	00EE  C3						  RET
+    246	00EF			     MULTIPLY_BY_3 ENDP
+    247
+    248	00EF			     PRINT_RESULT PROC
+    249								  PRINT_STR RESULT_STRING
+1   250	00EF  BA 0051r				       LEA DX, RESULT_STRING
+1   251	00F2  B4 09				       MOV AH, 09H
+1   252	00F4  CD 21				       INT 21H
+    253
+    254	00F6  8B 1E 016Er					  MOV	 BX, RESULT
+    255	00FA  0B DB						  OR	 BX, BX
+    256	00FC  79 06						  JNS	 PN_POSITIVE
+    257
+    258	00FE  B0 2D						  MOV	 AL, '-'
+    259	0100  CD 29						  INT	 29H
+    260	0102  F7 DB						  NEG	 BX
+    261
+    262	0104				     PN_POSITIVE:
+    263	0104  8B C3						  MOV	 AX, BX
+    264	0106  33 C9						  XOR	 CX, CX
+    265	0108  BB 000A						  MOV	 BX, 10
+    266
+    267	010B				     PN_LOOP:
+    268	010B  33 D2						  XOR	 DX, DX
+    269	010D  F7 F3						  DIV	 BX
+    270	010F  80 C2 30						  ADD	 DL, '0'
+    271	0112  52						  PUSH	 DX
+    272	0113  41						  INC	 CX
+    273	0114  85 C0						  TEST	 AX, AX
+    274	0116  75 F3						  JNZ	 PN_LOOP
+    275
+    276	0118				     PN_PRINT:
+    277	0118  58						  POP	 AX
+    278	0119  CD 29						  INT	 29H
+    279	011B  E2 FB						  LOOP	 PN_PRINT
+    280	011D  C3						  RET
+    281	011E			     PRINT_RESULT ENDP
+    282
+    283	011E			     CSEG ENDS
+    284				     END MAIN
+Turbo Assembler	 Version 4.1	    04/28/26 08:52:34	    Page 6
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "04/28/26"
+??FILENAME			  Text	 "LAB2	  "
+??TIME				  Text	 "08:52:34"
+??VERSION			  Number 040A
+@CPU				  Text	 0101H
+@CURSEG				  Text	 CSEG
+@FILENAME			  Text	 LAB2
+@WORDSIZE			  Text	 2
+ASK_EXIT			  Near	 CSEG:0027
+CHECK_DIGITS			  Near	 CSEG:009E
+CHECK_MINUS			  Near	 CSEG:00AE
+CHECK_RANGE			  Near	 CSEG:00B7
+CONVERT_LOOP			  Near	 CSEG:0065
+CONVERT_LOOP_START		  Near	 CSEG:0060
+EMPTY_INPUT			  Byte	 DSEG:00F8
+EMPTY_INPUT_LABEL		  Near	 CSEG:00D1
+ENTERSTR			  Byte	 DSEG:002D
+EXIT_PROGRAM			  Near	 CSEG:0043
+EXIT_STRING			  Byte	 DSEG:0063
+EXIT_WRONG_ANSWER		  Byte	 DSEG:0086
+INPUT_BUFFER			  Byte	 DSEG:0170
+INVALID_INPUT			  Byte	 DSEG:00B6
+INVALID_INPUT_LABEL		  Near	 CSEG:00DB
+MAIN				  Far	 CSEG:0000
+MAIN_LOOP			  Near	 CSEG:000C
+MULTIPLY_BY_3			  Near	 CSEG:0088
+OVERFLOW_ERROR			  Byte	 DSEG:0129
+PN_LOOP				  Near	 CSEG:010B
+PN_POSITIVE			  Near	 CSEG:0104
+PN_PRINT			  Near	 CSEG:0118
+PRINT_RESULT			  Near	 CSEG:00EF
+RANGE_ERROR_LABEL		  Near	 CSEG:00E5
+RESULT				  Word	 DSEG:016E
+RESULT_STRING			  Byte	 DSEG:0051
+STORE_VALUE			  Near	 CSEG:007D
+STORE_ZERO			  Near	 CSEG:0081
+TRANSFORM_TO_NUMERIC		  Near	 CSEG:0047
+VALIDATE_LOOP			  Near	 CSEG:009E
+VALUE				  Word	 DSEG:016C
+WELCOME_STRING			  Byte	 DSEG:0000
+
+Macro Name
+
+PRINT_STR
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+CSEG				  16  011E Para	  Public  CODE
+DSEG				  16  0179 Para	  Public  DATA
+STSEG				  16  0140 Para	  Stack	  STACK
+
