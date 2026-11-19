@@ -4,7 +4,7 @@ EDiary is a school web application for grades, attendance, timetables, homework,
 
 ## Core stack
 
-![Java 25](https://img.shields.io/badge/Java_25-C74634?style=for-the-badge)
+![Java 25][java-badge]
 ![Spring Boot 4.1.1](https://img.shields.io/badge/Spring_Boot-4.1.1-367E22?style=for-the-badge&logo=springboot&logoColor=white&labelColor=367E22)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=336791)
 ![React 19.2.6](https://img.shields.io/badge/React-19.2.6-087EA4?style=for-the-badge&logo=react&logoColor=white&labelColor=087EA4)
